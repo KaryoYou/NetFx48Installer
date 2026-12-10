@@ -326,8 +326,13 @@ Write-Host "asset size $($uploaded.size) bytes"
 
 Write-Step 'Verify downloaded asset'
 $tempFile = Join-Path $env:TEMP ("netfx-release-check-" + [guid]::NewGuid().ToString('N') + ".exe")
+$downloadHeaders = @{
+    Authorization = "token $token"
+    'User-Agent'  = 'NetFx48Installer-release'
+    Accept        = 'application/octet-stream'
+}
 try {
-    Invoke-WebRequest -Uri $uploaded.browser_download_url -OutFile $tempFile -UseBasicParsing
+    Invoke-WebRequest -Uri "https://api.github.com/repos/$slug/releases/assets/$($uploaded.id)" -Headers $downloadHeaders -OutFile $tempFile -UseBasicParsing
 }
 catch {
     Remove-Item -LiteralPath $tempFile -Force -ErrorAction SilentlyContinue
