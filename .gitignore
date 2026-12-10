@@ -424,3 +424,17 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# ---------------------------------------------------------------------------
+# 本项目专有规则
+# ---------------------------------------------------------------------------
+# 构建产物：解决方案生成后把 exe 和依赖 dll 复制到 deploy，属于生成物
+deploy/*.exe
+deploy/*.dll
+
+# 离线安装包：单个 KB976932 就近 1 GB，全部合计约 1.6 GB，不入库
+# 需要时用 tools/fetch-patch.ps1 下载，或由程序在线下载
+deploy/packages/
+
+# 原生版构建输出（build-native.ps1 生成）
+/build/

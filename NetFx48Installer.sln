@@ -1,0 +1,27 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "NetFx48Installer", "native\NetFx48Installer.vcxproj", "{D0A1B2C3-1001-4C01-9001-000000001001}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "NetFx48Check", "native\NetFx48Check.vcxproj", "{D0A1B2C3-1002-4C02-9001-000000001002}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Win32 = Debug|Win32
+		Release|Win32 = Release|Win32
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{D0A1B2C3-1001-4C01-9001-000000001001}.Debug|Win32.ActiveCfg = Debug|Win32
+		{D0A1B2C3-1001-4C01-9001-000000001001}.Debug|Win32.Build.0 = Debug|Win32
+		{D0A1B2C3-1001-4C01-9001-000000001001}.Release|Win32.ActiveCfg = Release|Win32
+		{D0A1B2C3-1001-4C01-9001-000000001001}.Release|Win32.Build.0 = Release|Win32
+		{D0A1B2C3-1002-4C02-9001-000000001002}.Debug|Win32.ActiveCfg = Debug|Win32
+		{D0A1B2C3-1002-4C02-9001-000000001002}.Debug|Win32.Build.0 = Debug|Win32
+		{D0A1B2C3-1002-4C02-9001-000000001002}.Release|Win32.ActiveCfg = Release|Win32
+		{D0A1B2C3-1002-4C02-9001-000000001002}.Release|Win32.Build.0 = Release|Win32
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal
