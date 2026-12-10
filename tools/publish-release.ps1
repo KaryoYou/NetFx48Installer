@@ -134,6 +134,10 @@ if ($tagExists) {
         Fail "tag $Version already exists on another commit ($tagCommit)"
     }
     Warn "tag $Version already exists on HEAD; reusing it"
+    & git push origin $Version
+    if ($LASTEXITCODE -ne 0) {
+        Fail "cannot push existing tag $Version; the remote tag may point to another commit"
+    }
 }
 
 $remoteUrl = (& git remote get-url origin).Trim()
