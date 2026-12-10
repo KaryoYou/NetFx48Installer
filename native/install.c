@@ -104,7 +104,10 @@ BOOL FindLanguagePack(WCHAR *out, int cch)
 static StepResult MapExitCode(DWORD code, const char *key)
 {
     if (code == 0)
-        return STEP_RESULT_OK;
+    {
+        /* SP1 装完必须重启才算生效，返回 0 也要停下来提示重启。 */
+        return lstrcmpA(key, "SP1") == 0 ? STEP_RESULT_REBOOT : STEP_RESULT_OK;
+    }
     if (code == 3010)
         return STEP_RESULT_REBOOT;
     if (code == 0x80240017u)
@@ -120,6 +123,7 @@ static StepResult MapExitCode(DWORD code, const char *key)
 
 BOOL RunPackage(const PackageInfo *pkg, const WCHAR *path, StepResult *result, WCHAR *error, int cchError)
 {
+    const WCHAR *quiet = L"/q";
     WCHAR exePath[MAX_PATH];
     WCHAR command[32768];
     WCHAR cwd[MAX_PATH];
@@ -139,11 +143,16 @@ BOOL RunPackage(const PackageInfo *pkg, const WCHAR *path, StepResult *result, W
     }
     else
     {
+        /* Win7 SP1 是 SPInstall.exe，只认 /quiet；/q 会被当作未知参数并弹出帮助窗口。 */
+        if (lstrcmpA(pkg->key, "SP1") == 0)
+            quiet = L"/quiet";
         CopyW(exePath, MAX_PATH, path);
-        FormatW(command, 32768, L"\"%s\" /q /norestart", path);
+        FormatW(command, 32768, L"\"%s\" %s /norestart", path, quiet);
     }
 
     DirectoryOf(path, cwd, MAX_PATH);
+
+    LogWrite(L"执行：%s", command);
 
     ZeroMemory(&si, sizeof(si));
     si.cb = sizeof(si);
@@ -160,6 +169,7 @@ BOOL RunPackage(const PackageInfo *pkg, const WCHAR *path, StepResult *result, W
     CloseHandle(pi.hThread);
     CloseHandle(pi.hProcess);
 
+    LogWrite(L"退出码：0x%08lX（%S）", (unsigned long)code, pkg->key);
     *result = MapExitCode(code, pkg->key);
     return TRUE;
 }
@@ -231,6 +241,7 @@ void ExecuteDeploy(const EnvInfo *env, const DeployPlan *plan,
         CatalogGet(step->pkgKey, env->os.arch, &package);
         if (reporter->stepStarted)
             reporter->stepStarted(ctx, i);
+        LogWrite(L"步骤 %d/%d：%s", i + 1, plan->stepCount, step->title);
 
         if (!FindLocalPackage(package.key, env->os.arch, path, MAX_PATH))
         {

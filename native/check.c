@@ -115,6 +115,16 @@ static void RunPlanTests(void)
     BuildPlan(&env, &plan);
     Expect(plan.stepCount == 1 && lstrcmpA(plan.steps[0].id, "SP1") == 0, "win7 rtm with preupdate only SP1");
 
+    env = MakeEnv(7600, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE);
+    BuildPlan(&env, &plan);
+    Expect(ContainsNoCaseW(plan.message, L"KB2533552") && ContainsNoCaseW(plan.message, L"SP1"),
+           "win7 rtm message names both prerequisites");
+
+    env = MakeEnv(7600, FALSE, FALSE, TRUE, FALSE, FALSE, FALSE);
+    BuildPlan(&env, &plan);
+    Expect(plan.stepCount == 1 && !ContainsNoCaseW(plan.message, L"KB2533552"),
+           "win7 rtm message omits installed prerequisite");
+
     env = MakeEnv(7601, FALSE, FALSE, TRUE, FALSE, FALSE, FALSE);
     BuildPlan(&env, &plan);
     Expect(plan.stage == STAGE_NEED_PATCHES && plan.stepCount == 4, "win7 sp1 missing patches lists four steps");

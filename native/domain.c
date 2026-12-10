@@ -286,7 +286,9 @@ void BuildPlan(const EnvInfo *env, DeployPlan *plan)
         if (!EnvHasKb(env, KB_2533552))
             AddStep(plan, "KB2533552", L"安装 SP1 前置更新 KB2533552", "KB2533552");
         AddStep(plan, "SP1", L"安装 Windows 7 SP1", "SP1");
-        CopyW(plan->message, 256, L"需要先安装 SP1 前置更新和 SP1，完成后重启继续。");
+        CopyW(plan->message, 256, plan->stepCount > 1
+            ? L"需要先安装 SP1 前置更新 KB2533552 和 Windows 7 SP1，完成后重启继续。"
+            : L"需要先安装 Windows 7 SP1，完成后重启继续。");
         return;
     }
 

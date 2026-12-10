@@ -159,6 +159,7 @@ void ExecuteDeploy(const EnvInfo *env, const DeployPlan *plan,
                    const DeployReporter *reporter, void *ctx, DeployOutcome *outcome);
 
 void ResumeSchedule(const WCHAR *exePath);
+BOOL ResumePending(void);
 void ResumeClear(void);
 int ResumeAttempts(void);
 void ResumeIncrement(void);

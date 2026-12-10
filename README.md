@@ -18,7 +18,7 @@ NetFx48Installer.sln                      C++ 解决方案（Win32，VS 可直�
 │  ├─ install.c                           本地包查找、调用 wusa/安装程序
 │  ├─ download.c                          WinHTTP 下载与完整性校验
 │  ├─ support.c                           日志与 RunOnce 续跑
-│  ├─ check.c                             43 项规则测试与控制台自检
+│  ├─ check.c                             45 项规则测试与控制台自检
 │  ├─ NetFx48Installer.vcxproj            主程序工程（Windows 子系统）
 │  ├─ NetFx48Check.vcxproj                自检与规则测试工程（控制台）
 │  └─ app.rc / app.manifest               资源与清单（管理员权限、通用控件 6）
@@ -33,7 +33,7 @@ NetFx48Installer.sln                      C++ 解决方案（Win32，VS 可直�
 双击 `deploy\NetFx48Installer.exe`，通过管理员确认后点「开始安装」。
 
 - 界面显示系统信息、本次步骤、下载百分比和安装用时。
-- 需要重启时会提示并自动记住进度，重启登录后继续，最多自动续跑 5 次。
+- 需要重启时会提示并自动记住进度，重启登录后自动继续（会弹一次管理员确认），最多自动续跑 5 次；如果自动启动被拦下，重新打开程序会提示接着装。
 - 完全离线时，把安装包放进 exe 同级的 `packages` 目录，程序优先使用本地文件。
 - 诊断：`NetFx48Installer.exe /check` 弹出系统信息与安装计划（同样需要管理员确认）。
 
@@ -83,14 +83,14 @@ powershell -ExecutionPolicy Bypass -File tools\build-native.ps1 -Preview   # 额
 
 `powershell -ExecutionPolicy Bypass -File verify.ps1`
 
-会用 VS（或 mingw）构建单文件、运行 43 项规则测试并检查交付产物。离线环境可用 `-SkipTests` 跳过测试。
+会用 VS（或 mingw）构建单文件、运行 45 项规则测试并检查交付产物。离线环境可用 `-SkipTests` 跳过测试。
 
 ## 测试
 
 | 程序 | 覆盖 |
 | --- | --- |
 | netfx48-check.exe | 各系统版本的安装计划、步骤顺序、补丁与包元数据、下载地址 |
-| 规则测试 | 43 项，`verify.ps1` 自动执行 |
+| 规则测试 | 45 项，`verify.ps1` 自动执行 |
 
 ## 离线包
 

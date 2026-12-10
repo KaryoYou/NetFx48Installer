@@ -263,7 +263,7 @@ static void Finish(AppState *s)
         SetWindowTextW(s->lblProgress, s->outcome.message);
         scheduled = ScheduleResume(TRUE);
         SetWindowTextW(s->lblAdvice, scheduled
-            ? L"重启后会自动继续，无需重新选择。"
+            ? L"重启后会自动继续（会弹一次管理员确认，请点「是」）。"
             : L"自动继续次数已达上限，请重启后手动打开本程序。");
         LogWrite(L"结果：RebootRequired / %s", s->outcome.message);
         ShowWindow(s->btnReboot, SW_SHOW);
@@ -547,6 +547,15 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM l
         RefreshState(s);
         if (s->resumeMode)
             ResumeInstall(s);
+        else if (ResumePending())
+        {
+            /* 上次没走完但重启时没自动起来（比如没点管理员确认），打开就提醒继续。 */
+            if (s->plan.stage == STAGE_INSTALLED || s->plan.stage == STAGE_UNSUPPORTED)
+                ResumeClear();
+            else if (MessageBoxW(hwnd, L"检测到上次安装还没完成，现在继续吗？", APP_TITLE,
+                                 MB_YESNO | MB_ICONQUESTION) == IDYES)
+                ResumeInstall(s);
+        }
         return 0;
     }
 
