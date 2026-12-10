@@ -143,6 +143,20 @@ powershell -ExecutionPolicy Bypass -File tools\fetch-patch.ps1 -Kb KB5137299 -Ar
 - exe 未签名，首次运行会显示「未知发布者」。
 - 日志位于 `%TEMP%\NetFx48Installer.log`，界面上的「打开日志」直接打开该文件。
 
+## 发布
+
+改完代码、提交并推送后，一条命令构建、打标签、发版并校验附件：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\publish-release.ps1 -Version v1.0.1
+```
+
+- 先推送分支；工作区有未提交改动会拒绝执行。
+- 默认用 `tools\release-notes-template.md` 作为发布说明，可用 `-NotesFile` 指定自己的 Markdown。
+- `-Draft` 先存草稿，`-SkipBuild` 直接用现有 exe，`-DryRun` 只预览不发布。
+- 凭据取本机已保存的 GitHub 登录信息，也可设置 `GITHUB_TOKEN`。
+- 发布后会重新下载附件比对 SHA256，不一致直接报错。
+
 ## 许可证
 
 Apache License 2.0，详见 `LICENSE`。
