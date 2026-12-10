@@ -69,6 +69,25 @@ function Warn([string]$text) {
     Write-Host "[warn] $text" -ForegroundColor Yellow
 }
 
+function Get-StoredGitHubToken {
+    # Windows PowerShell 5.1 mangles piped input for git credential fill,
+    # so feed the request through a temp file and let cmd redirect stdin.
+    $inputFile = Join-Path $env:TEMP ("netfx-cred-" + [guid]::NewGuid().ToString('N') + ".txt")
+    try {
+        [IO.File]::WriteAllText($inputFile, "protocol=https`nhost=github.com`n`n", [Text.Encoding]::ASCII)
+        $output = & cmd /c "git credential fill < `"$inputFile`""
+        foreach ($line in $output) {
+            if ($line -match '^password=(.+)$') {
+                return $Matches[1].Trim()
+            }
+        }
+    }
+    finally {
+        Remove-Item -LiteralPath $inputFile -Force -ErrorAction SilentlyContinue
+    }
+    return $null
+}
+
 if ($Version -notmatch '^v\d+\.\d+\.\d+$') {
     Fail 'Version must look like v1.2.3'
 }
@@ -228,13 +247,7 @@ Write-Step 'Check GitHub access'
 $token = $env:GITHUB_TOKEN
 if (-not $token) { $token = $env:GH_TOKEN }
 if (-not $token) {
-    $credText = "protocol=https`nhost=github.com`n`n" | git credential fill
-    foreach ($line in $credText) {
-        if ($line -like 'password=*') {
-            $token = $line.Substring(9)
-            break
-        }
-    }
+    $token = Get-StoredGitHubToken
 }
 if (-not $token) {
     Fail 'no GitHub token; set GITHUB_TOKEN or sign in with git push once'
