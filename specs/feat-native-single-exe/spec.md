@@ -14,7 +14,7 @@
 
 | 组成 | 说明 |
 | --- | --- |
-| `native/*.c` | C + Win32 实现全部界面与逻辑，i686 编译，静态链接，约 70 KB |
+| `native/*.c` | C + Win32 实现全部界面与逻辑，i686 编译，静态链接，mingw 约 90 KB、VS 约 170 KB |
 | `native/app.manifest` | 内嵌清单：requireAdministrator、通用控件 6、DPI 感知、Win7~Win11 兼容 |
 | `native/mingw-no-manifest.specs` | 去掉 gcc 默认清单，避免与项目清单重复 |
 
@@ -29,10 +29,10 @@
 ## 构建与验证
 
 - `tools\build-native.ps1` 编译 GUI 与 `netfx48-check.exe`；`-Deploy` 复制到 `deploy` 并清掉旧的托管产物。
-- `verify.ps1` 构建单文件、运行 21 项规则测试、检查交付产物。
+- `verify.ps1` 构建单文件、运行 45 项规则测试、检查交付产物。
 - UI 可用 `-Preview` 构建免管理员版本做截图检查，不影响正式产物。
 
 ## 工程结构
 
-- `NetFx48Installer.sln` 只包含两个 C++ 工程：主程序（Windows 子系统）与 `netfx48-check`（控制台，规则测试与抓包自检）。
+- `NetFx48Installer.sln` 只包含两个 Visual Studio 工程（源码是 C）：主程序（Windows 子系统）与 `netfx48-check`（控制台，规则测试与抓包自检）。
 - 旧 C# 实现已移除，源码备份在 `%TEMP%\NetFx48Installer-csharp-backup-*.zip`。

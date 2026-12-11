@@ -1,15 +1,19 @@
 # NetFx48Installer
 
-.NET Framework 4.8 检测与离线安装工具，单个原生 exe（约 70–170 KB，取决于编译器），不依赖 .NET 运行时。Windows 7 全版本（含 RTM、Server 2008 R2）到 Windows 11，32 位与 64 位系统都是双击 `deploy\NetFx48Installer.exe` 直接进界面。
+.NET Framework 4.8 检测与安装工具，单个原生 exe（约 85–175 KB，取决于编译器），不依赖 .NET 运行时。缺包时自动从微软官方地址下载，也可以把安装包放进 `packages` 目录完全离线使用。Windows 7 全版本（含 RTM、Server 2008 R2）到 Windows 11，32 位与 64 位系统都是双击 `deploy\NetFx48Installer.exe` 直接进界面。
 
 ## 为什么是原生程序
 
-安装 .NET 的工具不能依赖 .NET。Win7 只带 CLR 2.0，Win8 以后只带 CLR 4.x，任何托管版本都要分成两份界面，再加一个入口程序去挑。现在界面和逻辑全部用 C + Win32 实现，一个文件覆盖所有系统，也顺手去掉了「Win8 未启用 .NET 3.5 就跑 bat」这个前提。
+这个工具要处理的，正是「系统里 .NET 版本不对或缺失」的机器，所以它自己不能先要求某个 .NET 版本。
+
+现实是各系统自带的 .NET 并不统一：Win7 自带 2.0/3.5，Win8 以后自带 4.x，而且 Win8 之后 3.5 默认不启用。托管程序只能二选一——面向 2.0，Win8 以上要先开启 3.5；面向 4.x，Win7 又要先装 4.x。无论选哪边，都会绕回「装 .NET 之前先得有 .NET」。
+
+早期版本就是被这件事逼成了两套界面加一个批处理入口去挑版本，而 Win8 未启用 3.5 时，连这个入口本身都跑不起来。现在界面和逻辑全部用 C + Win32 实现，一个 exe 覆盖 Win7 RTM 到 Win11，不依赖任何 .NET 版本，体积不到 200 KB。
 
 ## 目录结构
 
 ```text
-NetFx48Installer.sln                      C++ 解决方案（Win32，VS 可直接打开）
+NetFx48Installer.sln                      Visual Studio 解决方案（C 源码，Win32 工程）
 ├─ native/                                源码：C + Win32，产出单个 exe
 │  ├─ main.c                              入口、参数、日志路径
 │  ├─ ui.c                                窗口、步骤列表、进度、续跑
@@ -21,9 +25,9 @@ NetFx48Installer.sln                      C++ 解决方案（Win32，VS 可直�
 │  ├─ check.c                             45 项规则测试与控制台自检
 │  ├─ NetFx48Installer.vcxproj            主程序工程（Windows 子系统）
 │  ├─ NetFx48Check.vcxproj                自检与规则测试工程（控制台）
-│  └─ app.rc / app.manifest               资源与清单（管理员权限、通用控件 6）
-├─ deploy/                                交付目录：exe、旧版批处理、离线安装包
-├─ tools/                                 构建与补丁下载脚本
+│  └─ app.rc / app.manifest               资源与清单（管理员权限、通用控件 6；Debug 用 app.preview.*）
+├─ deploy/                                交付目录：exe、旧版批处理、可选的离线安装包
+├─ tools/                                 构建、发布与补丁下载脚本
 ├─ specs/                                 需求与方案文档
 └─ verify.ps1                             一键构建 + 规则测试 + 产物检查
 ```
@@ -34,7 +38,7 @@ NetFx48Installer.sln                      C++ 解决方案（Win32，VS 可直�
 
 - 界面显示系统信息、本次步骤、下载百分比和安装用时。
 - 需要重启时会提示并自动记住进度，重启登录后自动继续（会弹一次管理员确认），最多自动续跑 5 次；如果自动启动被拦下，重新打开程序会提示接着装。
-- 完全离线时，把安装包放进 exe 同级的 `packages` 目录，程序优先使用本地文件。
+- 联网时自动下载缺失的安装包；完全离线时把它们放进 exe 同级的 `packages` 目录，程序优先使用本地文件。
 - 诊断：`NetFx48Installer.exe /check` 弹出系统信息与安装计划（同样需要管理员确认）。
 
 `deploy\NetFx48Installer.bat` 是旧版批处理，保留作兜底，不再维护。
@@ -43,7 +47,7 @@ NetFx48Installer.sln                      C++ 解决方案（Win32，VS 可直�
 
 1. 检测系统版本、架构、.NET Release、管理员权限、待重启状态、磁盘空间和补丁。
 2. 生成计划：Win7 RTM → 前置更新 KB2533552 + SP1；Win7 SP1 → 缺失补丁 + .NET 4.8；更高系统 → 安装 .NET 4.8；已装 4.8/4.8.1 但缺 2026-12 安全更新时 → 按系统版本补对应 KB（见下方兼容性表）。
-3. 缺包时从微软官方地址下载；HTTPS 失败自动改用 HTTP 直连，并按最小体积校验，半截文件会被删除。
+3. 缺包时从微软官方地址下载；HTTPS 没下完整时再试一次 HTTP 直连，并按最小体积校验，半截文件会被删除。
 4. 补丁走 `wusa`，SP1 与 .NET 走安装程序，识别 0 / 3010 / 2359302 / 5100 / 0x80240017 等退出码。
 5. 需要重启时停止本轮并写入 RunOnce；重启登录后自动继续下一阶段。
 
@@ -58,14 +62,14 @@ NetFx48Installer.sln                      C++ 解决方案（Win32，VS 可直�
 | ui.c | 窗口与消息 | 工作线程只发消息，不直接碰控件 |
 | support.c | 日志与 RunOnce | 失败不抛异常，静默降级 |
 
-规则测试在 `netfx48-check.exe` 里，覆盖 Win7 RTM/SP1、Win8/8.1、Win10/11、包元数据和下载地址。
+规则测试在 `netfx48-check.exe` 里，覆盖 Win7 RTM/SP1、Win8/8.1、Win10/11、2026-12 补丁映射、包元数据和下载地址。
 
 ## 构建
 
 - 运行端：Windows 7 全版本到 Windows 11，需要管理员权限。
 - 构建端两条路：Visual Studio 的「使用 C++ 的桌面开发」工作负载（生成 Win32 工程，推荐），或 32 位 mingw-w64（gcc + windres，无 VS 环境时使用）。
 - mingw 放在 `%LOCALAPPDATA%\NetFx48Installer\mingw32\bin\gcc.exe`，或用 `-Gcc` 指定；不需要 .NET SDK。
-- 产物：VS 输出 `build\vs\Win32\Release\NetFx48Installer.exe`，mingw 输出 `build\native\NetFx48Installer.exe`；两者 Release 构建都会复制到 `deploy\`。
+- 产物：VS 输出 `build\vs\Win32\Release\NetFx48Installer.exe`，Release 构建后自动复制到 `deploy\`；mingw 输出 `build\native\NetFx48Installer.exe`，加 `-Deploy` 才复制。
 
 Visual Studio 里打开 `NetFx48Installer.sln`，平台选 Win32、配置选 Release，生成即可（输出在 `build\vs\`）。命令行等价：
 
@@ -89,7 +93,7 @@ powershell -ExecutionPolicy Bypass -File tools\build-native.ps1 -Preview   # 额
 
 | 程序 | 覆盖 |
 | --- | --- |
-| netfx48-check.exe | 各系统版本的安装计划、步骤顺序、补丁与包元数据、下载地址 |
+| netfx48-check.exe | 各系统版本的安装计划、步骤顺序、2026-12 补丁映射、包元数据与下载地址 |
 | 规则测试 | 45 项，`verify.ps1` 自动执行 |
 
 ## 离线包
@@ -127,7 +131,7 @@ powershell -ExecutionPolicy Bypass -File tools\fetch-patch.ps1 -Kb KB5137299 -Ar
 ```
 
 - 同一系统的另一架构把 `-Arch` 改成 `x86` 再跑一次；只放当前要装的架构也可以。
-- 2026-12 的补丁用 `-Product` 区分系统，可写 `Windows 11`、`Windows 10`、`Windows Server 2022` 等，脚本再按架构筛选。
+- 2026-12 的补丁用 `-Product` 按目录里的产品名筛选：Win11 写 `Windows 11`，Win10 写 `Windows 10`，Server 2019/2016 写 `Windows Server 2019`、`Windows Server 2016`；Server 2022 和 Server 2025 在目录里叫 `Microsoft server operating system version 21H2` 和 `... version 24H2`。
 - .NET 4.8 运行时和中文语言包地址固定，直接从微软下载页取，文件名必须和上表一致。
 - 也可以不放包，由程序在联网时自行下载。
 
